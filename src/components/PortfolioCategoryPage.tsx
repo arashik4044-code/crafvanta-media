@@ -657,12 +657,23 @@ export function PortfolioCategoryPage({
             <span>Back to All Categories</span>
           </button>
 
-          <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400 font-mono">
-            <span>Portfolio</span>
-            <span>/</span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">{category.title}</span>
-            <span>/</span>
-            <span className="text-slate-500">Interactive Milestones</span>
+          <div className="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {allCategories.map((cat) => {
+              const isSelected = cat.id === category.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => onSelectCategory(cat)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {cat.title}
+                </button>
+              );
+            })}
           </div>
 
           <button
@@ -821,13 +832,13 @@ export function PortfolioCategoryPage({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              FEATURED CLIENT CASES & TIMELINES
+              FEATURED PRODUCTION PROJECTS
             </span>
             <h2 className="text-3xl sm:text-4xl font-black text-slate-950 dark:text-white mt-1">
-              Project Milestones in {category.title}
+              Featured Projects in {category.title}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Explore step-by-step progress, timeline duration, deliverables, and performance metrics for each real-world deployment.
+              Explore live deployments, production deliverables, and verified results for {category.title.toLowerCase()}.
             </p>
           </div>
 
@@ -871,10 +882,22 @@ export function PortfolioCategoryPage({
                   key={proj.id}
                   className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-xl hover:border-emerald-500/40 transition-all"
                 >
-                  <div className="grid lg:grid-cols-12 gap-8 items-start">
-                    {/* Left Column: Project Overview & High-Impact Stats */}
-                    <div className="lg:col-span-5 space-y-5">
-                      <div className="flex items-center justify-between">
+                  <div className="grid md:grid-cols-12 gap-8 items-center">
+                    {/* Left Column: Video & Image Showcase */}
+                    <div className="md:col-span-5">
+                      {(proj.coverImage || proj.videoUrl) && (
+                        <ProjectHoverThumbnail
+                          coverImage={proj.coverImage}
+                          videoUrl={proj.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'}
+                          title={proj.title}
+                          resultSub={proj.resultSub}
+                        />
+                      )}
+                    </div>
+
+                    {/* Right Column: Project Overview & High-Impact Stats */}
+                    <div className="md:col-span-7 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60">
                           {proj.duration}
                         </span>
@@ -891,16 +914,6 @@ export function PortfolioCategoryPage({
                           {proj.title}
                         </h3>
                       </div>
-
-                      {/* Project Visual Thumbnail with Video Hover Preview */}
-                      {(proj.coverImage || proj.videoUrl) && (
-                        <ProjectHoverThumbnail
-                          coverImage={proj.coverImage}
-                          videoUrl={proj.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'}
-                          title={proj.title}
-                          resultSub={proj.resultSub}
-                        />
-                      )}
 
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                         {proj.description}
@@ -920,182 +933,10 @@ export function PortfolioCategoryPage({
                       <div className="pt-2">
                         <button
                           onClick={() => onOpenContact(`${proj.title} Consultation`)}
-                          className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-emerald-500/25 flex items-center justify-center gap-2 hover:scale-[1.01]"
+                          className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-emerald-500/25 inline-flex items-center justify-center gap-2 hover:scale-[1.01]"
                         >
                           <span>Request Similar Project Scope</span>
                           <span>→</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Right Column: Interactive Development Timeline & Milestone Explorer */}
-                    <div className="lg:col-span-7 bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-6 sm:p-7 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
-                      <div>
-                        {/* Timeline Header */}
-                        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200/80 dark:border-slate-800">
-                          <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                              DEVELOPMENT TIMELINE
-                            </span>
-                            <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                              Interactive Milestones & Deliverables
-                            </h4>
-                          </div>
-
-                          <div className="text-right">
-                            <span className="text-[10px] font-mono font-bold px-2 py-1 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                              Phase {currentMilestoneIdx + 1} of {proj.milestones.length}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Interactive Milestone Stepper Nodes */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-                          {proj.milestones.map((m, mIdx) => {
-                            const isCurrent = currentMilestoneIdx === mIdx;
-                            return (
-                              <button
-                                key={mIdx}
-                                onClick={() =>
-                                  setActiveMilestones((prev) => ({ ...prev, [proj.id]: mIdx }))
-                                }
-                                className={`p-3 rounded-xl text-left transition-all cursor-pointer border ${
-                                  isCurrent
-                                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-500/20'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-emerald-400'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between mb-1">
-                                  <span className={`text-[10px] font-bold uppercase font-mono ${isCurrent ? 'text-emerald-200' : 'text-slate-400'}`}>
-                                    {m.phase}
-                                  </span>
-                                  <span className={`w-2 h-2 rounded-full ${isCurrent ? 'bg-white' : 'bg-emerald-500'}`} />
-                                </div>
-                                <div className="text-xs font-bold truncate">
-                                  {m.title}
-                                </div>
-                                <span className={`text-[10px] mt-0.5 block truncate ${isCurrent ? 'text-emerald-100' : 'text-slate-400'}`}>
-                                  {m.duration}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {/* Active Milestone Detailed Inspector Card */}
-                        <AnimatePresence mode="wait">
-                          <motion.div
-                            key={currentMilestoneIdx}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            transition={{ duration: 0.25 }}
-                            className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4"
-                          >
-                            {/* Milestone Meta Bar */}
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900">
-                                  {currentMilestone.duration}
-                                </span>
-                                <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                  ✓ {currentMilestone.status}
-                                </span>
-                              </div>
-
-                              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                                🎯 {currentMilestone.keyMetric}
-                              </span>
-                            </div>
-
-                            {/* Milestone Title & Summary */}
-                            <div>
-                              <h5 className="font-black text-base sm:text-lg text-slate-950 dark:text-white">
-                                {currentMilestone.phase}: {currentMilestone.title}
-                              </h5>
-                              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                                {currentMilestone.summary}
-                              </p>
-                            </div>
-
-                            {/* Deliverables Checklist */}
-                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                                Verified Deliverables & Artifacts:
-                              </span>
-                              <div className="grid sm:grid-cols-2 gap-2">
-                                {currentMilestone.deliverables.map((deliv, dIdx) => (
-                                  <div
-                                    key={dIdx}
-                                    className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300 flex items-center gap-2"
-                                  >
-                                    <span className="text-emerald-500 font-bold shrink-0">✓</span>
-                                    <span className="truncate">{deliv}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-
-                            {/* Tooling & Technology Stack */}
-                            {currentMilestone.tools && currentMilestone.tools.length > 0 && (
-                              <div className="pt-2 flex flex-wrap items-center gap-1.5">
-                                <span className="text-[10px] font-bold uppercase text-slate-400 mr-1">
-                                  Tools:
-                                </span>
-                                {currentMilestone.tools.map((tool, tIdx) => (
-                                  <span
-                                    key={tIdx}
-                                    className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/40"
-                                  >
-                                    {tool}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </motion.div>
-                        </AnimatePresence>
-                      </div>
-
-                      {/* Timeline Navigation Controls */}
-                      <div className="pt-4 mt-6 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
-                        <button
-                          disabled={currentMilestoneIdx === 0}
-                          onClick={() =>
-                            setActiveMilestones((prev) => ({
-                              ...prev,
-                              [proj.id]: Math.max(0, currentMilestoneIdx - 1),
-                            }))
-                          }
-                          className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        >
-                          ← Previous Phase
-                        </button>
-
-                        <div className="flex items-center gap-1">
-                          {proj.milestones.map((_, dotIdx) => (
-                            <button
-                              key={dotIdx}
-                              onClick={() =>
-                                setActiveMilestones((prev) => ({ ...prev, [proj.id]: dotIdx }))
-                              }
-                              className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${
-                                currentMilestoneIdx === dotIdx ? 'bg-emerald-600 w-6' : 'bg-slate-300 dark:bg-slate-700'
-                              }`}
-                            />
-                          ))}
-                        </div>
-
-                        <button
-                          disabled={currentMilestoneIdx === proj.milestones.length - 1}
-                          onClick={() =>
-                            setActiveMilestones((prev) => ({
-                              ...prev,
-                              [proj.id]: Math.min(proj.milestones.length - 1, currentMilestoneIdx + 1),
-                            }))
-                          }
-                          className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                        >
-                          Next Phase →
                         </button>
                       </div>
                     </div>

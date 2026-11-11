@@ -25,14 +25,12 @@ import { PricingPage } from './components/PricingPage';
 import { ServiceDetailPage } from './components/ServiceDetailPage';
 import { PortfolioCategoryPage } from './components/PortfolioCategoryPage';
 import { ContactPage } from './components/ContactPage';
-import { CaseStudyGrid } from './components/CaseStudyGrid';
 import { BlurImage } from './components/BlurImage';
 import { CustomCursor } from './components/CustomCursor';
 import { ServiceComparisonModal } from './components/ServiceComparisonModal';
 import { ServiceCompareDock } from './components/ServiceCompareDock';
 import { TiltServiceCard } from './components/TiltServiceCard';
 import { PortfolioVideoCard } from './components/PortfolioVideoCard';
-import { CapabilityPdfDownloadButton } from './components/CapabilityPdfDownloadButton';
 import { ArrowLeftRight, Check, Scale } from 'lucide-react';
 
 // Helper for Hero Slide Icons
@@ -633,13 +631,6 @@ export default function App() {
               Portfolio
             </a>
             <a
-              href="#casestudies"
-              onClick={() => setCurrentPage('home')}
-              className="px-4 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-            >
-              Case Studies
-            </a>
-            <a
               href="#clients"
               onClick={() => setCurrentPage('home')}
               className="px-4 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
@@ -1115,15 +1106,15 @@ export default function App() {
                   </span>
                 )}
               </button>
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors w-fit"
+              <button
+                onClick={() => setCurrentPage('services')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors w-fit cursor-pointer"
               >
                 <span>All services</span>
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                 </svg>
-              </a>
+              </button>
             </div>
           </motion.div>
 
@@ -1208,18 +1199,15 @@ export default function App() {
                 Our work, <span className="text-emerald-600 dark:text-emerald-400">by category</span>
               </h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <CapabilityPdfDownloadButton variant="header" />
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors w-fit"
-              >
-                <span>View all projects</span>
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                </svg>
-              </a>
-            </div>
+            <button
+              onClick={() => handleOpenPortfolioCategory(portfolio[0])}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors w-fit cursor-pointer"
+            >
+              <span>View all projects</span>
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
           </motion.div>
 
           {/* Category Filter Buttons */}
@@ -1260,14 +1248,7 @@ export default function App() {
         </div>
       </motion.section>
 
-      {/* Dedicated Case Study Grid with Before vs After Performance Comparisons */}
-      <CaseStudyGrid
-        caseStudies={caseStudies}
-        onSelectServiceForContact={(serviceCategory) => {
-          setContactService(serviceCategory);
-          setIsContactOpen(true);
-        }}
-      />
+
 
       {/* Testimonials Carousel Section */}
       <motion.div
@@ -1348,7 +1329,6 @@ export default function App() {
                 <li><a href="#home" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">HOME</a></li>
                 <li><a href="#services" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">SERVICES</a></li>
                 <li><a href="#portfolio" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">PORTFOLIO</a></li>
-                <li><a href="#casestudies" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">CASE STUDIES</a></li>
                 <li><a href="#services" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">PACKAGES</a></li>
               </ul>
             </div>

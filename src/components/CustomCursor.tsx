@@ -21,6 +21,16 @@ export function CustomCursor() {
     }
 
     const updateMousePosition = (e: MouseEvent) => {
+      // Hide cursor ring if mouse is right at screen edges to prevent cut-off ring artifacts
+      if (
+        e.clientX <= 12 ||
+        e.clientY <= 12 ||
+        e.clientX >= window.innerWidth - 12 ||
+        e.clientY >= window.innerHeight - 12
+      ) {
+        setIsVisible(false);
+        return;
+      }
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
       if (!isVisible) setIsVisible(true);

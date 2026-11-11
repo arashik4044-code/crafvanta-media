@@ -275,7 +275,7 @@ export const PortfolioVideoCard: React.FC<PortfolioVideoCardProps> = ({
             <span>Watch Video Gallery</span>
           </span>
           <span className="inline-flex items-center gap-1 text-white group-hover:translate-x-1 transition-transform">
-            <span>Explore Case Studies</span>
+            <span>Explore Portfolio</span>
             <ArrowUpRight className="w-4 h-4" />
           </span>
         </div>
