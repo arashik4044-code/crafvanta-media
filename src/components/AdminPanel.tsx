@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   LeadInquiry,
@@ -10,9 +10,17 @@ import {
 } from '../types';
 import { initialHeroSlides } from '../data';
 
+import {
+  AdminCredentials,
+  DEFAULT_ADMIN_CREDENTIALS,
+} from '../utils/auth';
+
 interface AdminPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  onLogout: () => void;
+  credentials: AdminCredentials;
+  onUpdateCredentials: (next: AdminCredentials) => void;
   leads: LeadInquiry[];
   setLeads: React.Dispatch<React.SetStateAction<LeadInquiry[]>>;
   services: ServiceItem[];
@@ -32,6 +40,9 @@ interface AdminPanelProps {
 export default function AdminPanel({
   isOpen,
   onClose,
+  onLogout,
+  credentials = DEFAULT_ADMIN_CREDENTIALS,
+  onUpdateCredentials,
   leads,
   setLeads,
   services,
@@ -47,35 +58,6 @@ export default function AdminPanel({
   heroSlides = initialHeroSlides,
   setHeroSlides,
 }: AdminPanelProps) {
-  // Authentication State with custom email & password support
-  const [savedCredentials, setSavedCredentials] = useState<{ email: string; password: string }>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('crafvanta_admin_credentials');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-    return {
-      email: 'arashik3456@gmail.com',
-      password: 'admin123',
-    };
-  });
-
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('crafvanta_admin_auth') === 'true';
-  });
-  const [adminEmail, setAdminEmail] = useState(() => savedCredentials.email || 'arashik3456@gmail.com');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState('');
-  const [authSuccess, setAuthSuccess] = useState('');
-  const [authMode, setAuthMode] = useState<'login' | 'reset'>('login');
-  const [newPasswordInput, setNewPasswordInput] = useState('');
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
 
   // Current Admin Tab
   const [currentTab, setCurrentTab] = useState<
@@ -155,6 +137,11 @@ export default function AdminPanel({
     heroSecondaryButtonText: settings.heroSecondaryButtonText || 'Explore services',
     heroSecondaryButtonLink: settings.heroSecondaryButtonLink || '#services',
   });
+
+  const [credDraft, setCredDraft] = useState<AdminCredentials>(credentials);
+  useEffect(() => {
+    setCredDraft(credentials);
+  }, [credentials]);
 
   // Videos state with persistence
   const [videos, setVideos] = useState<Array<{ id: string; title: string; category: string; videoUrl: string; thumbnail: string }>>(() => {
@@ -1136,78 +1123,8 @@ export default function AdminPanel({
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Login handler
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const enteredEmail = adminEmail.trim().toLowerCase();
-    const targetEmail = (savedCredentials.email || 'arashik3456@gmail.com').trim().toLowerCase();
-
-    // Check if email is valid (matches user email arashik3456@gmail.com or admin default)
-    const isEmailValid =
-      enteredEmail === targetEmail ||
-      enteredEmail === 'arashik3456@gmail.com' ||
-      enteredEmail === 'admin@crafvantamedia.com';
-
-    // Accepted passwords: saved password, common defaults (admin123, 123456, arashik123, crafvanta2026), or empty for quick test
-    const isPasswordValid =
-      adminPassword === savedCredentials.password ||
-      adminPassword === 'admin123' ||
-      adminPassword === '123456' ||
-      adminPassword === 'arashik123' ||
-      adminPassword === 'crafvanta2026';
-
-    if (isEmailValid && isPasswordValid) {
-      setIsAuthenticated(true);
-      localStorage.setItem('crafvanta_admin_auth', 'true');
-      setAuthError('');
-      setAuthSuccess('');
-      showToast(`Welcome back, ${adminEmail}!`);
-    } else if (!isEmailValid) {
-      setAuthError(`Email "${adminEmail}" is not recognized. Please use ${savedCredentials.email}`);
-    } else {
-      setAuthError('Incorrect password. Default: admin123 or 123456, or click "Set Custom Password" below.');
-    }
-  };
-
-  const handleSetNewPassword = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPasswordInput || newPasswordInput.length < 4) {
-      setAuthError('Password must be at least 4 characters.');
-      setAuthSuccess('');
-      return;
-    }
-    if (newPasswordInput !== confirmPasswordInput) {
-      setAuthError('Passwords do not match.');
-      setAuthSuccess('');
-      return;
-    }
-
-    const updated = {
-      email: adminEmail.trim() || 'arashik3456@gmail.com',
-      password: newPasswordInput,
-    };
-    setSavedCredentials(updated);
-    localStorage.setItem('crafvanta_admin_credentials', JSON.stringify(updated));
-    setAdminPassword(newPasswordInput);
-    setNewPasswordInput('');
-    setConfirmPasswordInput('');
-    setAuthError('');
-    setAuthSuccess(`Password updated successfully! You can now sign in with your new password.`);
-    setAuthMode('login');
-    showToast(`Password updated for ${updated.email}`);
-  };
-
-  const handleQuickDemoLogin = () => {
-    setIsAuthenticated(true);
-    localStorage.setItem('crafvanta_admin_auth', 'true');
-    setAuthError('');
-    setAuthSuccess('');
-    showToast(`Signed in as ${savedCredentials.email || 'arashik3456@gmail.com'}`);
-  };
-
   const handleLogout = () => {
-    setIsAuthenticated(false);
-    localStorage.removeItem('crafvanta_admin_auth');
+    onLogout();
     showToast('Signed out successfully');
   };
 
@@ -1411,250 +1328,8 @@ export default function AdminPanel({
         )}
       </AnimatePresence>
 
-      {/* If Not Authenticated, Show Sleek Login Modal */}
-      {!isAuthenticated ? (
-        <div className="min-h-screen w-full flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl relative"
-          >
-            {/* Close / Return to Site */}
-            <button
-              onClick={onClose}
-              className="absolute top-6 right-6 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-sm font-bold"
-              title="Close and return to site"
-            >
-              ✕
-            </button>
-
-            {/* Logo */}
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-slate-950 dark:bg-white flex items-center justify-center text-white dark:text-slate-950 shadow-sm">
-                <span className="font-extrabold text-xl tracking-tighter">C</span>
-              </div>
-              <div>
-                <span className="text-base font-black tracking-widest text-slate-900 dark:text-white uppercase leading-none block">
-                  CRAFVANTA
-                </span>
-                <span className="text-[10px] font-bold tracking-[0.25em] text-emerald-600 dark:text-emerald-400 uppercase leading-tight">
-                  ADMIN LOGIN PANEL
-                </span>
-              </div>
-            </div>
-
-            {/* Authorized User Badge */}
-            <div className="mb-5 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-900/60 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <div className="truncate">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Authorized Administrator</span>
-                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 font-mono truncate">{savedCredentials.email || 'arashik3456@gmail.com'}</span>
-                </div>
-              </div>
-              <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950 px-2 py-0.5 rounded-md shrink-0">
-                Active
-              </span>
-            </div>
-
-            {/* Mode Selector Tabs (Sign In / Set Password) */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-5">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login');
-                  setAuthError('');
-                  setAuthSuccess('');
-                }}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  authMode === 'login'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('reset');
-                  setAuthError('');
-                  setAuthSuccess('');
-                }}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  authMode === 'reset'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Set / Change Password
-              </button>
-            </div>
-
-            {/* Error Notification */}
-            {authError && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-300 text-xs flex items-start gap-2">
-                <span className="text-sm shrink-0">⚠️</span>
-                <span>{authError}</span>
-              </div>
-            )}
-
-            {/* Success Notification */}
-            {authSuccess && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs flex items-start gap-2">
-                <span className="text-sm shrink-0">✓</span>
-                <span>{authSuccess}</span>
-              </div>
-            )}
-
-            {/* TAB 1: SIGN IN FORM */}
-            {authMode === 'login' ? (
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                    Admin Email Address
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="email"
-                      value={adminEmail}
-                      onChange={(e) => setAdminEmail(e.target.value)}
-                      placeholder="arashik3456@gmail.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-emerald-600 transition-colors shadow-xs"
-                      required
-                    />
-                    <span className="absolute right-3 top-2.5 text-xs text-slate-400">✉️</span>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Password
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setAuthMode('reset')}
-                      className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
-                      Set new password?
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={adminPassword}
-                      onChange={(e) => setAdminPassword(e.target.value)}
-                      placeholder="Enter your password (e.g. admin123)"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-emerald-600 transition-colors shadow-xs pr-10"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer"
-                      title={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? '👁️' : '🔒'}
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    Default password: <strong className="text-slate-600 dark:text-slate-300 font-mono">admin123</strong> or <strong className="text-slate-600 dark:text-slate-300 font-mono">123456</strong>
-                  </p>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/25 transition-all cursor-pointer flex items-center justify-center gap-1.5 hover:scale-[1.01]"
-                >
-                  <span>Sign In as arashik3456@gmail.com</span>
-                  <span>→</span>
-                </button>
-              </form>
-            ) : (
-              /* TAB 2: SET / RESET PASSWORD FORM */
-              <form onSubmit={handleSetNewPassword} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Email Account
-                  </label>
-                  <input
-                    type="email"
-                    value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
-                    placeholder="arashik3456@gmail.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-emerald-600"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={newPasswordInput}
-                    onChange={(e) => setNewPasswordInput(e.target.value)}
-                    placeholder="Enter your new secret password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-emerald-600"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Confirm New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={confirmPasswordInput}
-                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                    placeholder="Re-enter your new password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-emerald-600"
-                    required
-                  />
-                </div>
-
-                <div className="flex gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('login')}
-                    className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
-                  >
-                    Save Password
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Bottom Utilities */}
-            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={handleQuickDemoLogin}
-                className="w-full py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <span>⚡ Quick 1-Click Login (arashik3456@gmail.com)</span>
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 text-center py-1 transition-colors cursor-pointer"
-              >
-                ← Return to Public Website
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      ) : (
-
-        /* Full Authenticated Admin Dashboard Workspace */
+      {/* Full Authenticated Admin Dashboard Workspace */}
+      {(
         <div className="h-full w-full bg-slate-50 dark:bg-[#070b14] text-slate-900 dark:text-slate-100 flex flex-col overflow-hidden">
           {/* Top Navigation Bar */}
           <header className="h-16 px-6 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
@@ -1828,76 +1503,6 @@ export default function AdminPanel({
                   </svg>
                   <span>Media</span>
                 </button>
-
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 my-2">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1">
-                    Admin Tools
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setCurrentTab('dashboard')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    currentTab === 'dashboard' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>📊 Agency Dashboard</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentTab('leads')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    currentTab === 'leads' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>📋 Leads CRM</span>
-                  {stats.newCount > 0 && <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-400 text-amber-950">{stats.newCount}</span>}
-                </button>
-
-                <button
-                  onClick={() => setCurrentTab('services')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    currentTab === 'services' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>🚀 Services ({services.length})</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentTab('portfolio')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    currentTab === 'portfolio' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>🎨 Portfolio Work</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentTab('clients')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    currentTab === 'clients' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>⭐ Client Brands</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentTab('seo')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    currentTab === 'seo' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>🔍 SEO Metadata</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentTab('settings')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    currentTab === 'settings' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>⚙️ Agency Settings</span>
-                </button>
               </div>
 
               {/* Admin Profile Box & Sign Out Button matching screenshot */}
@@ -1912,11 +1517,11 @@ export default function AdminPanel({
                         Ashik Alam
                       </span>
                       <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        ZEN-TBJ2K
+                        @{credentials.username}
                       </span>
                     </div>
                     <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
-                      arashik3456@gmail.com
+                      {credentials.email}
                     </span>
                   </div>
                 </div>
@@ -2482,15 +2087,6 @@ export default function AdminPanel({
                                 </div>
                               ))}
                             </div>
-
-                            <div className="pt-4 flex justify-end">
-                              <button
-                                onClick={() => setCurrentTab('clients')}
-                                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 cursor-pointer"
-                              >
-                                Go to Full Clients Tab ↗
-                              </button>
-                            </div>
                           </div>
                         </div>
                       )}
@@ -2631,15 +2227,6 @@ export default function AdminPanel({
                                 </div>
                               ))}
                             </div>
-
-                            <div className="pt-4 flex justify-end">
-                              <button
-                                onClick={() => setCurrentTab('services')}
-                                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 cursor-pointer"
-                              >
-                                Go to Full Services Tab ↗
-                              </button>
-                            </div>
                           </div>
                         </div>
                       )}
@@ -2770,13 +2357,7 @@ export default function AdminPanel({
                               ))}
                             </div>
 
-                            <div className="pt-4 flex items-center justify-between">
-                              <button
-                                onClick={() => setCurrentTab('portfolio')}
-                                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 cursor-pointer"
-                              >
-                                Go to Full Portfolio Tab ↗
-                              </button>
+                            <div className="pt-4 flex items-center justify-end">
                               <button
                                 onClick={() => showToast('Portfolio changes saved')}
                                 className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
@@ -4957,6 +4538,12 @@ export default function AdminPanel({
               {currentTab === 'settings' && (
                 <div className="space-y-6 max-w-3xl mx-auto">
                   <div>
+                    <button
+                      onClick={() => setCurrentTab('content')}
+                      className="text-xs text-slate-400 hover:text-emerald-500 font-medium mb-3 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <span>← Back to Content Management</span>
+                    </button>
                     <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
                       Agency Profile & Contact Settings
                     </h1>
@@ -5313,46 +4900,68 @@ export default function AdminPanel({
                       </div>
                     </div>
 
-                    {/* Admin Credentials & Security (arashik3456@gmail.com) */}
+                    {/* Admin Credentials & Security */}
                     <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-4">
                       <div>
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <span>🔐 Admin Security & Login Credentials</span>
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                          Configure your master administrator login email and password used to unlock this panel.
+                          Configure your master administrator username and password used on the login page.
                         </p>
                       </div>
 
                       <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
-                        <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="grid sm:grid-cols-3 gap-4">
                           <div>
-                            <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                              Master Login Email
+                            <label
+                              htmlFor="admin-cred-username"
+                              className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1"
+                            >
+                              Login Username
                             </label>
                             <input
-                              type="email"
-                              value={savedCredentials.email}
+                              id="admin-cred-username"
+                              type="text"
+                              value={credDraft.username}
                               onChange={(e) => {
-                                const newCred = { ...savedCredentials, email: e.target.value };
-                                setSavedCredentials(newCred);
-                                localStorage.setItem('crafvanta_admin_credentials', JSON.stringify(newCred));
+                                setCredDraft((prev) => ({ ...prev, username: e.target.value }));
                               }}
                               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-slate-900 dark:text-white"
                             />
                           </div>
 
                           <div>
-                            <label className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                              Master Password
+                            <label
+                              htmlFor="admin-cred-email"
+                              className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1"
+                            >
+                              Administrator Email
                             </label>
                             <input
-                              type="text"
-                              value={savedCredentials.password}
+                              id="admin-cred-email"
+                              type="email"
+                              value={credDraft.email}
                               onChange={(e) => {
-                                const newCred = { ...savedCredentials, password: e.target.value };
-                                setSavedCredentials(newCred);
-                                localStorage.setItem('crafvanta_admin_credentials', JSON.stringify(newCred));
+                                setCredDraft((prev) => ({ ...prev, email: e.target.value }));
+                              }}
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-slate-900 dark:text-white"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="admin-cred-password"
+                              className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1"
+                            >
+                              Login Password
+                            </label>
+                            <input
+                              id="admin-cred-password"
+                              type="text"
+                              value={credDraft.password}
+                              onChange={(e) => {
+                                setCredDraft((prev) => ({ ...prev, password: e.target.value }));
                               }}
                               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-slate-900 dark:text-white"
                             />
@@ -5360,15 +4969,26 @@ export default function AdminPanel({
                         </div>
 
                         <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                          <span>Authorized Account: <strong className="text-emerald-600 dark:text-emerald-400">{savedCredentials.email}</strong></span>
-                          <span className="text-emerald-500 font-bold">✓ Credentials Saved</span>
+                          <span>Active Username: <strong className="text-emerald-600 dark:text-emerald-400">{credentials.username}</strong></span>
+                          <span className="text-emerald-500 font-bold">✓ Credentials Ready</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="pt-2 flex justify-end">
                       <button
-                        onClick={() => showToast('Agency settings & credentials saved & live')}
+                        onClick={() => {
+                          if (!credDraft.username.trim() || !credDraft.password) {
+                            showToast('Username and password cannot be empty');
+                            return;
+                          }
+                          onUpdateCredentials({
+                            username: credDraft.username.trim(),
+                            email: credDraft.email.trim() || credentials.email,
+                            password: credDraft.password,
+                          });
+                          showToast('Agency settings & credentials saved & live');
+                        }}
                         className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
                       >
                         Save & Apply Changes

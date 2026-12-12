@@ -19,6 +19,13 @@ import {
   CaseStudyItem,
 } from './types';
 import AdminPanel from './components/AdminPanel';
+import { LoginPage } from './components/LoginPage';
+import {
+  AdminCredentials,
+  AUTH_STORAGE_KEY,
+  loadStoredCredentials,
+  saveStoredCredentials,
+} from './utils/auth';
 import { TestimonialSlider } from './components/TestimonialSlider';
 import { ServicesPage } from './components/ServicesPage';
 import { PricingPage } from './components/PricingPage';
@@ -225,13 +232,55 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState<PortfolioCategory | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem(AUTH_STORAGE_KEY) === 'true';
+    }
+    return false;
+  });
+  const [adminCredentials, setAdminCredentials] = useState<AdminCredentials>(() =>
+    loadStoredCredentials()
+  );
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [currentPage, setCurrentPage] = useState<'home' | 'services' | 'pricing' | 'contact' | 'service-detail' | 'portfolio-detail'>('home');
+  const [currentPage, setCurrentPage] = useState<
+    'home' | 'services' | 'pricing' | 'contact' | 'service-detail' | 'portfolio-detail' | 'login'
+  >(() => {
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname === '/login' || window.location.hash === '#login') {
+        return 'login';
+      }
+    }
+    return 'home';
+  });
   const [activeServiceDetail, setActiveServiceDetail] = useState<ServiceItem | null>(null);
   const [activePortfolioCategory, setActivePortfolioCategory] = useState<PortfolioCategory | null>(null);
   const [portfolioFilter, setPortfolioFilter] = useState<string>('all');
   const [isComparisonOpen, setIsComparisonOpen] = useState(false);
   const [comparingServiceIds, setComparingServiceIds] = useState<string[]>([]);
+
+  const handleOpenAdminPortal = () => {
+    if (isAuthenticated) {
+      setIsAdminOpen(true);
+    } else {
+      setCurrentPage('login');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleUpdateCredentials = (nextCreds: AdminCredentials) => {
+    const saved = saveStoredCredentials(nextCreds);
+    setAdminCredentials(saved);
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    }
+    setIsAdminOpen(false);
+    setCurrentPage('login');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleToggleCompareService = (serviceId: string) => {
     setComparingServiceIds((prev) => {
@@ -476,6 +525,8 @@ export default function App() {
     const handleHash = () => {
       if (window.location.hash === '#contact') {
         setIsContactOpen(true);
+      } else if (window.location.hash === '#login') {
+        setCurrentPage('login');
       }
     };
     window.addEventListener('hashchange', handleHash);
@@ -548,31 +599,31 @@ export default function App() {
 
       {/* 1. Header / Navbar */}
       <header className="sticky top-0 z-50 bg-white/90 dark:bg-[#070b14]/90 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo Lockup */}
-          <a href="/" className="flex items-center gap-3 shrink-0 group">
+          <a href="/" className="flex items-center gap-2 sm:gap-3 shrink-0 group">
             {settings.logoUrl ? (
               <img
                 src={settings.logoUrl}
                 alt={settings.agencyName}
-                className="h-10 max-w-[200px] object-contain transition-transform group-hover:scale-105"
+                className="h-9 sm:h-10 max-w-[150px] sm:max-w-[200px] object-contain transition-transform group-hover:scale-105"
               />
             ) : (
               <>
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-all duration-300 ring-2 ring-white/10"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-all duration-300 ring-2 ring-white/10"
                   style={{
                     background: `linear-gradient(135deg, ${settings.primaryColor || '#059669'}, #0f172a)`,
                   }}
                 >
-                  <span className="font-black text-xl tracking-tighter drop-shadow-xs">C</span>
+                  <span className="font-black text-base sm:text-xl tracking-tighter drop-shadow-xs">C</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-base font-black tracking-widest text-slate-900 dark:text-white uppercase leading-none">
+                  <span className="text-xs sm:text-base font-black tracking-wider sm:tracking-widest text-slate-900 dark:text-white uppercase leading-none">
                     CRAFVANTA
                   </span>
                   <span
-                    className="text-[10px] font-bold tracking-[0.25em] uppercase leading-tight"
+                    className="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase leading-tight"
                     style={{ color: settings.primaryColor || '#059669' }}
                   >
                     MEDIA
@@ -653,14 +704,14 @@ export default function App() {
           </nav>
 
           {/* Right Action Icons & Button */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Theme Switcher */}
             <button
               onClick={toggleTheme}
               type="button"
               aria-label="Toggle theme"
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-colors cursor-pointer"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
                 <svg className="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
@@ -679,43 +730,43 @@ export default function App() {
               onClick={() => setIsContactOpen(true)}
               type="button"
               aria-label="Send direct message"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-colors cursor-pointer"
+              className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-colors cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
               </svg>
             </button>
 
-            {/* Admin Panel Access Button */}
+            {/* Log in / Admin Username */}
             <button
-              onClick={() => setIsAdminOpen(true)}
+              onClick={() => {
+                if (isAuthenticated) {
+                  setIsAdminOpen(true);
+                } else {
+                  setCurrentPage('login');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
               type="button"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer"
-              title="Open Admin Portal & CRM"
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-0 py-1.5 sm:py-0 rounded-lg sm:rounded-none border sm:border-0 border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                currentPage === 'login'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400'
+              }`}
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Admin Panel</span>
-            </button>
-
-            {/* Log in */}
-            <button
-              onClick={() => setIsAdminOpen(true)}
-              type="button"
-              className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+              <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
               </svg>
-              <span>Log in</span>
+              <span>{isAuthenticated ? adminCredentials.username : 'Log in'}</span>
             </button>
 
             {/* Let's talk CTA */}
             <button
               onClick={() => setIsContactOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs hover:shadow-emerald-500/20 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap shadow-xs hover:shadow-emerald-500/20 transition-all cursor-pointer"
             >
               <span>Let's talk</span>
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
+              <svg className="hidden sm:block w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
               </svg>
             </button>
@@ -723,7 +774,21 @@ export default function App() {
         </div>
       </header>
 
-      {currentPage === 'contact' ? (
+      {currentPage === 'login' ? (
+        <LoginPage
+          settings={settings}
+          credentials={adminCredentials}
+          onLoginSuccess={() => {
+            setIsAuthenticated(true);
+            setCurrentPage('home');
+            setIsAdminOpen(true);
+          }}
+          onBackHome={() => {
+            setCurrentPage('home');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      ) : currentPage === 'contact' ? (
         <ContactPage
           settings={settings}
           onLeadSubmitted={(lead) => {
@@ -1432,19 +1497,21 @@ export default function App() {
       </AnimatePresence>
 
       {/* Floating Admin Panel Launcher Pill */}
-      <button
-        onClick={() => setIsAdminOpen(true)}
-        aria-label="Open Admin Dashboard"
-        className="fixed bottom-6 left-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-slate-900/90 dark:bg-white/95 hover:bg-slate-900 text-white dark:text-slate-950 rounded-full shadow-2xl border border-slate-700 dark:border-slate-300 backdrop-blur-md text-xs font-bold hover:scale-105 active:scale-95 transition-all cursor-pointer group"
-      >
-        <span className="w-2 h-2 rounded-full bg-emerald-400 group-hover:animate-ping" />
-        <span>⚡ Admin Portal</span>
-        {leads.filter((l) => l.status === 'New').length > 0 && (
-          <span className="px-1.5 py-0.2 bg-emerald-600 text-white rounded-full text-[10px]">
-            {leads.filter((l) => l.status === 'New').length}
-          </span>
-        )}
-      </button>
+      {currentPage !== 'login' && (
+        <button
+          onClick={handleOpenAdminPortal}
+          aria-label="Open Admin Dashboard"
+          className="fixed bottom-6 left-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-slate-900/90 dark:bg-white/95 hover:bg-slate-900 text-white dark:text-slate-950 rounded-full shadow-2xl border border-slate-700 dark:border-slate-300 backdrop-blur-md text-xs font-bold hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 group-hover:animate-ping" />
+          <span>⚡ Admin Portal</span>
+          {leads.filter((l) => l.status === 'New').length > 0 && (
+            <span className="px-1.5 py-0.2 bg-emerald-600 text-white rounded-full text-[10px]">
+              {leads.filter((l) => l.status === 'New').length}
+            </span>
+          )}
+        </button>
+      )}
 
       {/* Floating Chat / WhatsApp Bubble */}
       <button
@@ -1732,8 +1799,11 @@ export default function App() {
 
       {/* 9. Comprehensive Admin Panel Portal */}
       <AdminPanel
-        isOpen={isAdminOpen}
+        isOpen={isAdminOpen && isAuthenticated}
         onClose={() => setIsAdminOpen(false)}
+        onLogout={handleLogout}
+        credentials={adminCredentials}
+        onUpdateCredentials={handleUpdateCredentials}
         leads={leads}
         setLeads={setLeads}
         services={services}
